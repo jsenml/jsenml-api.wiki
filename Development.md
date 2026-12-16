@@ -66,6 +66,7 @@ Decisions not to do something that looks obvious, and why, are recorded in `docs
 
 *   [1. Accept any Base Version in resolve][adr-1]
 *   [2. Keep record order in resolve][adr-2]
+*   [3. Base Value becomes the value of a record without one][adr-3]
 
 Read them before proposing one of these changes; if a decision changes, add a new record instead of editing the old one.
 Differences from RFC 8428 are listed in [RFC Conformance](./RFC-Conformance), keep it up to date.
@@ -84,3 +85,5 @@ they describe.
 [adr-1]: https://github.com/jsenml/jsenml-api/blob/main/docs/adr/0001-accept-any-base-version.md
 
 [adr-2]: https://github.com/jsenml/jsenml-api/blob/main/docs/adr/0002-keep-record-order-in-resolve.md
+
+[adr-3]: https://github.com/jsenml/jsenml-api/blob/main/docs/adr/0003-base-value-without-value-field.md

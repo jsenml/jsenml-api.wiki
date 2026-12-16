@@ -24,8 +24,7 @@ Applications that build their own models on SenML must not be blocked by the lib
 - This deviates from RFC 8428, Section 4.4 on purpose. Javadoc of `resolve` and the Resolution page say so.
 - Checking the version is up to the application, e.g. with `getBaseVersion()` of resolved records. An application that
   does not check treats a pack of an unknown version as regular SenML.
-- `SenmlRecord.getBaseVersion()` is an `Integer`, so versions above 2^31-1 cannot be represented and feature codes 31
-  and above of RFC 9100 are out of reach.
+- `SenmlRecord.getBaseVersion()` is a `Long`, so versions up to 2^63-1 fit, including all feature codes of RFC 9100.
 
 [rfc-4-4]: https://www.rfc-editor.org/rfc/rfc8428#section-4.4
 [rfc-9100]: https://www.rfc-editor.org/rfc/rfc9100

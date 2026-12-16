@@ -60,10 +60,11 @@ The model keeps mandatory extensions as any other, as it cannot know which ones 
 as a violation:
 
 ```java
-SenmlPack resolved = pack.resolve(Set.of("accuracy_"));
+SenmlPack resolved =
+    pack.resolve(SenmlResolveOptions.builder().acceptExtension("accuracy_").build());
 ```
 
-Listing a name that does not end with `_` throws `IllegalArgumentException`. See [Resolution](./Resolution) for how
+Accepting a name that does not end with `_` throws `IllegalArgumentException`. See [Resolution](./Resolution) for how
 extensions are carried to resolved records.
 
 [rfc-4-4]: https://www.rfc-editor.org/rfc/rfc8428#section-4.4

@@ -10,8 +10,9 @@ In resolved form, base fields (except Base Version) are applied to and removed f
 
 *   base name is prepended to the name;
 *   base unit fills a missing unit;
-*   base value is added to the numeric value - only to records with a numeric value, as applying it to another value
-    type would create a second value field;
+*   base value is added to the numeric value, and a record without any value field gets the base value as its value, as
+    the RFC counts a missing value as zero (Section 4.5.4); a record with a string, boolean or data value gets no numeric
+    value, as it would have two value fields;
 *   base sum and sum are added together, a missing one counting as zero, so a record with base sum in effect but no sum
     of its own resolves to the base sum (RFC 8428, Section 4.5.4);
 *   base time is added to the time;
@@ -47,13 +48,23 @@ SenmlPack resolved = pack.resolve();
 // urn:dev:ow:10e2073a01080063:temp Cel  t=1.320067524E9  v=23.1
 ```
 
-## Time
+## Time and options
 
-Relative times need "now". The overloads take it in several forms:
+Relative times need "now", and mandatory extensions need to be accepted. Both are settings of
+`SenmlResolveOptions`, which `resolve(options)` takes; `resolve()` uses the defaults - "now" is the moment of resolving and no
+accepted extensions:
 
-*   `resolve()` and `resolve(extensions)` - the system UTC clock;
-*   `resolve(Clock)` and `resolve(Clock, extensions)` - a clock, e.g. a fixed one in tests;
-*   `resolve(Instant)` and `resolve(Instant, extensions)` - an instant, e.g. the time the pack was received.
+```java
+SenmlPack resolved =
+    pack.resolve(
+        SenmlResolveOptions.builder()
+            .now(receivedAt)                  // default: the moment of resolving
+            .acceptExtension("accuracy_")     // or .acceptExtensions(names)
+            .build());
+```
+
+`resolve(Instant now)` is a shortcut for the common case of setting only "now", e.g. `pack.resolve(receivedAt)`.
+New settings are added to the options, not as more overloads of `resolve`.
 
 ## Validation
 
@@ -66,7 +77,7 @@ Every resolved record must have:
 *   no mandatory extensions (ending with `_`) other than the accepted ones, see [Extensions](./Extensions).
 
 A record made only of base fields (e.g. `{"bn":"urn:dev:ow:10e2073a01080063:","bt":1.320067464e+09}`) has neither a
-value nor a sum, so `resolve` rejects it with `neither value nor sum`, even though the base fields would apply to the
+value nor a sum (and no Base Value to become one), so `resolve` rejects it with `neither value nor sum`, even though the base fields would apply to the
 records after it. [RFC 8428, Section 4.2][rfc-4-2] requires a value or a sum in every record, and Section 4.6 resolves
 each record on its own without dropping any, so the RFC has no notion of a record that only carries base fields. Some
 devices send such a record first; `resolve` does not accept it, and the base fields have to be moved into the first

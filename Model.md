@@ -19,7 +19,7 @@ Reading packs:
 
 *   `getRecords()`, `get(index)`, `getFirst()`, `getLast()`, `size()`, `isEmpty()`, `stream()`;
 *   `isResolved()` - whether the pack is already in resolved form;
-*   `resolve(...)` - the equivalent pack in resolved form, see [Resolution](./Resolution).
+*   `resolve()`, `resolve(options)` - the equivalent pack in resolved form, see [Resolution](./Resolution).
 *   `sortedByTime()`, `sorted(keyExtractor)` - the pack with records sorted (stable), only for a pack in resolved form,
     see [Resolution](./Resolution#chronological-order).
 
@@ -34,7 +34,7 @@ and regular fields, which apply to this record only. Every field is optional. Ge
     *   `getBaseUnit()` (`bu`) - default unit;
     *   `getBaseValue()` (`bv`) - added to numeric values;
     *   `getBaseSum()` (`bs`) - added to sums;
-    *   `getBaseVersion()` (`bver`) - SenML version, 10 by default.
+    *   `getBaseVersion()` (`bver`) - SenML version as a `Long`, 10 by default.
 *   **Regular fields:**
     *   `getName()` (`n`), `getUnit()` (`u`);
     *   value fields: `getValue()` (`v`, number), `getStringValue()` (`vs`), `getBooleanValue()` (`vb`), `getDataValue()`

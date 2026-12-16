@@ -14,10 +14,10 @@ Where JSenML differs from [RFC 8428][rfc8428]. Each item names the section of th
 
 The RFC can be read differently here, or leaves the behavior open.
 
-*   **Base Value needs a numeric Value** (Section 4.5.4). The RFC counts a missing Value as zero, which would give a
-    record with a Base Value and no Value the Base Value as its value. `resolve` applies the Base Value only to records
-    with `v`, as doing so for `vs`, `vb` or `vd` would create a second value field. So a record with only `bv` in effect
-    is reported as having neither value nor sum, and a record with `s` gets no `v`. Base Sum follows the RFC literally.
+*   **Base Value is not added next to another value field** (Section 4.5.4). The RFC counts a missing Value as zero, so
+    `resolve` gives a record with a Base Value in effect and no value field of its own that Base Value as `v`, also when
+    the record only has a sum. A record with `vs`, `vb` or `vd` gets no `v`, as the RFC would give it two value fields.
+    See [ADR 3][adr-3]. Base Sum follows the RFC literally.
 *   **Base extensions are dropped by `resolve`** (Section 4.6). Their resolution is left to the specifications defining
     them, so they are not carried over, including accepted mandatory ones. See [Resolution](./Resolution).
 *   **Additions are done in decimal** (Section 4.1). `resolve` adds base fields in decimal and rounds once, so `0.1 + 0.2`
@@ -32,8 +32,8 @@ The RFC can be read differently here, or leaves the behavior open.
 
 *   **Non-finite numbers are rejected** (Section 5). The model only holds finite numbers, so builders reject `NaN` and
     infinities.
-*   **Base Version is an `int`** (Section 4.3). Anything above 2^31-1 cannot be represented, although the CDDL says `uint`
-    and [RFC 9100][rfc9100] uses versions up to 2^53-1, which makes feature codes 31 and above unusable.
+*   **Base Version is a `long`** (Section 4.3). The CDDL says `uint`, so versions above 2^63-1 cannot be represented;
+    [RFC 9100][rfc9100] stays within 2^53-1.
 
 ## More lenient than the RFC
 
@@ -69,3 +69,5 @@ plain notation does not count the sign, so a negative number may have a mantissa
 [adr-1]: https://github.com/jsenml/jsenml-api/blob/main/docs/adr/0001-accept-any-base-version.md
 
 [adr-2]: https://github.com/jsenml/jsenml-api/blob/main/docs/adr/0002-keep-record-order-in-resolve.md
+
+[adr-3]: https://github.com/jsenml/jsenml-api/blob/main/docs/adr/0003-base-value-without-value-field.md
