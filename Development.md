@@ -56,8 +56,18 @@ wrapper.
 
 ## Publishing
 
-The module is not published to any remote repository. `./gradlew publishToMavenLocal` installs it to the local Maven
-repository.
+`./gradlew publishToMavenLocal` installs the module to the local Maven repository.
+
+Releases are uploaded to the Maven Central Portal by the [`nmcp`](https://github.com/GradleUp/nmcp) settings plugin,
+configured in `settings.gradle.kts`:
+
+```shell
+./gradlew -Pversion=<version> -Psign nmcpPublishAggregationToCentralPortal
+```
+
+The task reads the Central Portal user token from `PUBLISHING_USERNAME` and `PUBLISHING_PASSWORD`, and the PGP key used
+with `-Psign` from `SIGNING_KEY` and `SIGNING_PASSWORD`. The publishing type is `USER_MANAGED`, so the uploaded
+deployment is published manually in the Central Portal.
 
 ## Architecture decisions
 
