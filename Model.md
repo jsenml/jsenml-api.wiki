@@ -10,7 +10,7 @@ immutable, thread-safe and `Serializable`; they are final classes created throug
 Creating packs:
 
 *   `SenmlPack.of(record, ...)` and `SenmlPack.of(collection)` - from records, in the given order;
-*   `SenmlPack.empty()` - the shared empty pack;
+*   `SenmlPack.of()` - the shared empty pack;
 *   `SenmlPack.builder()` - `add(record)`, `addAll(records)`, `build()`;
 *   `SenmlPack.collector()` - a `Collector` for streams, e.g.
     `pack.stream().filter(r -> "Cel".equals(r.getUnit())).collect(SenmlPack.collector())`.
@@ -38,7 +38,7 @@ and regular fields, which apply to this record only. Every field is optional. Ge
 *   **Regular fields:**
     *   `getName()` (`n`), `getUnit()` (`u`);
     *   value fields: `getValue()` (`v`, number), `getStringValue()` (`vs`), `getBooleanValue()` (`vb`), `getDataValue()`
-        (`vd`, octets, returned as a copy);
+        (`vd`, octets as a `DataValue`);
     *   `getSum()` (`s`), `getTime()` (`t`), `getUpdateTime()` (`ut`).
 *   **Extensions:** `getExtensions()` - fields not defined by RFC 8428, see [Extensions](./Extensions).
 
@@ -71,15 +71,28 @@ Builder rules:
 *   Numeric setters accept any `Number`, converted to `double`: `Float` through its decimal representation (`23.1f`
     becomes `23.1`), other types with `Number.doubleValue()`, so `long` values beyond ±2^53 or `BigDecimal` values may
     lose precision. Infinite and NaN values are rejected with `IllegalArgumentException`.
-*   `dataValue(String)` takes base64url text (padding optional); `dataValue(byte[])` takes octets
-    and copies the array.
+*   `dataValue(String)` takes base64url text (padding optional); `dataValue(DataValue)` takes octets,
+    see [Octets](#octets).
 *   `extension(name, value)`, `removeExtension(name)` and `extensions(SenmlExtensions)` manage extensions.
 *   Builders are mutable and not thread-safe; built records are immutable.
 
 ## Equality and text
 
 Packs, records and extensions implement `equals` and `hashCode` by value, so packs with the same content are equal. `toString()` lists present fields with their SenML labels, e.g.
-`SenmlRecord[n=temp, u=Cel, v=21.5]`, for logging only.
+`SenmlRecord[n=temp, u=Cel, v=21.5]`.
+
+## Octets
+
+`DataValue` holds the octets of a Data Value or of an octets extension. It is immutable as long as the array passed to
+`DataValue.wrap(byte[])` is not modified afterwards, which does not copy it; `DataValue.copyOf(byte[])` copies, and
+`DataValue.fromBase64(String)` decodes base64url text (padding optional).
+
+`DataValue.empty()` is the shared empty value, which every factory returns for zero octets. `DataValue.readFrom(InputStream, int)`
+reads an exact number of octets from a stream.
+
+Octets are read with `size()`, `byteAt(int)`, `toByteArray()` (a copy), `copyTo(byte[], int)` and
+`copyTo(byte[], int, int)` (the first octets), `writeTo(OutputStream)` and `asReadOnlyByteBuffer()`; `toBase64()` returns
+unpadded base64url text, as in the text representations.
 
 ## Labels and number format
 

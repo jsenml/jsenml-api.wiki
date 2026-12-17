@@ -96,7 +96,7 @@ try {
 }
 ```
 
-The exception message is derived from the violations for logging only and is not meant to be parsed.
+The exception message is derived from the violations and is not meant to be parsed.
 
 ## Chronological order
 

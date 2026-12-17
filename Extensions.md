@@ -10,7 +10,7 @@ Values are scalars only:
 *   `String`;
 *   finite number, stored as `Double`;
 *   `Boolean`;
-*   octets (`byte[]`, copied on the way in and out).
+*   octets (`DataValue`, see [Model](./Model#octets)).
 
 Names follow the SenML label syntax `[A-Za-z0-9][-_:.A-Za-z0-9]*` and must not be a label registered by RFC 8428
 (`n`, `v`, `bn`, ...). `SenmlExtensions.isValidName(name)` checks both; invalid names are rejected with
@@ -39,15 +39,15 @@ SenmlRecord record =
 SenmlExtensions extensions =
     SenmlExtensions.builder()
         .put("accuracy", 0.1)
-        .put("raw", new byte[] {1, 2, 3})
+        .put("raw", DataValue.wrap(new byte[] {1, 2, 3}))
         .build();
 ```
 
 Read them by name and type:
 
-*   `getString(name)`, `getNumber(name)`, `getBoolean(name)`, `getBytes(name)` - the value, or `null` if absent; an
+*   `getString(name)`, `getNumber(name)`, `getBoolean(name)`, `getDataValue(name)` - the value, or `null` if absent; an
     extension of another type throws `IllegalStateException`;
-*   `get(name)` - the value as `Object` (`String`, `Double`, `Boolean` or a copy of the `byte[]`), when the type is not
+*   `get(name)` - the value as `Object` (`String`, `Double`, `Boolean` or `DataValue`), when the type is not
     known up front;
 *   `names()`, `contains(name)`, `size()`, `isEmpty()`.
 
