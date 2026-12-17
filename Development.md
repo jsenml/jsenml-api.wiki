@@ -8,8 +8,7 @@
 ./gradlew spotlessApply
 ```
 
-The build uses a JDK 25 toolchain (provisioned by Gradle if missing); the versions are set by `internal.java.toolchain`,
-`internal.java.target` and `internal.java.test-target` in `gradle.properties`. The main sources are compiled with
+The build uses a JDK 25 toolchain (provisioned by Gradle if missing). The main sources are compiled with
 `--release 8`, so the library works on Java 8, while tests are compiled with `--release 17`, as JUnit 6
 requires it. `module-info.java` lives in `src/main9/java` and is compiled with Java 9 into
 `META-INF/versions/9` of a multi-release JAR, so the library is a JPMS module on Java 9+. Tests run on the JVM that
@@ -23,8 +22,8 @@ Main sources are therefore limited to Java 8: no `List.of`, `var`, records, swit
 
 *   `src/main/java`, `src/main9/java` - the library and its module descriptor.
 *   `src/test/java` - tests and `RfcExamples` with the examples of RFC 8428.
-*   `build-logic/` - convention plugins (`internal.java-library-convention`, `internal.mrjar-module-info-convention`,
-    `internal.errorprone-convention`, `internal.kover-convention`, `internal.publishing-convention`, ...).
+*   `build.gradle.kts` - the whole build: Java and multi-release JAR setup, ErrorProne with NullAway, Kover, publishing and
+    Spotless.
 *   `docs/` - these pages.
 
 Versions of all dependencies are in `gradle/libs.versions.toml`.
