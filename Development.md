@@ -53,8 +53,7 @@ GitHub Actions:
     the Gradle wrapper, `ci.yml`); a push that changes `CHANGELOG.md` alone runs `verifyChangelog` instead, which the
     build includes. Pull requests of Dependabot are approved and set to auto-merge (squash) once the build passes.
 *   `wiki.yml` - publishes `docs/` to the wiki on pushes to `main` that change `docs/`, see below.
-*   `release.yml` - releases the library, started manually from `main` or from a `release/vX.Y.x` branch, see
-    [Releasing](#releasing).
+*   `release.yml` - publishes the library when a tag `vX.Y.Z` is pushed, see [Releasing](#releasing).
 
 Dependabot updates GitHub Actions and direct Gradle dependencies weekly, skipping major versions and the Gradle
 wrapper.
@@ -68,8 +67,7 @@ the `[Unreleased]` section in the same change as the behavior it describes. Ever
 ends with a period, an exclamation mark or a question mark, also when wrapped to more lines; `verifyChangelog`, which `check` (and so `build`) depends on,
 fails with the line number of an entry that does not.
 
-The [release workflow](#releasing) does this on its own. To release by hand, turn `[Unreleased]` into the released
-version and commit the result before tagging:
+[Releasing](#releasing) starts with turning `[Unreleased]` into the released version, committed before tagging:
 
 ```shell
 ./gradlew -Pversion=<version> patchChangelog
@@ -87,66 +85,28 @@ are never replaced. Notes of a version, for example for a GitHub release, are pr
 ```
 
 The version has to be given explicitly (`-Pversion`) for `patchChangelog`, as `gradle.properties` holds only the
-placeholder `SNAPSHOT`, which is never changed: releases pass the version with `-Pversion`.
+snapshot version of the next release (e.g. `1.0.0-SNAPSHOT`): releases pass the version with `-Pversion`.
 
 ## Releasing
 
-The `Release` workflow (`release.yml`) is started manually (`workflow_dispatch`) on `main` or on a `release/vX.Y.x`
-branch, with two inputs. `bump` chooses the part of the version to increment: `patch`, `minor` or `major`. `mode`
-chooses what is released: `FINAL`, `RELEASE_CANDIDATE` or `MILESTONE`. The new version is computed from the git tags
-`vX.Y.Z`, the version in `gradle.properties` is only a placeholder:
+1.  Run `./gradlew -Pversion=X.Y.Z patchChangelog`, which turns `[Unreleased]` into `[X.Y.Z] - YYYY-MM-DD`, see
+    [Changelog](#changelog).
+2.  Commit the changelog with the message `Release X.Y.Z` and push it. Wait for the CI of that commit to pass.
+3.  Create the annotated tag `vX.Y.Z` with the message `Release X.Y.Z` using [`tools/tagrelease`](https://github.com/jsenml/jsenml-api/blob/main/tools/tagrelease)
+    (`./tools/tagrelease X.Y.Z`), which checks the format, and push it: `git push origin vX.Y.Z`. This starts the
+    `Release` workflow (`release.yml`), see [Publishing](#publishing).
+4.  Publish the uploaded deployment by hand in the [Central Portal](https://central.sonatype.com/publishing/deployments).
+5.  Set `version` in `gradle.properties` to the next snapshot, e.g. `1.0.1-SNAPSHOT`, commit it with the message
+    `Update snapshot version` and push.
+6.  After a release made on a maintenance branch, merge or cherry-pick its `CHANGELOG.md` entry to `main`.
 
-*   on `main` it is the highest final tag with the chosen part incremented; the first release increments `0.0.0`,
-*   on `release/vX.Y.x` only `patch` is allowed and the base is the highest tag `vX.Y.*`.
+A pre-release is a tag with a suffix, e.g. `v1.1.0-RC1`; it is published the same way. The workflow runs for tags
+matching `vX.Y.Z` and `vX.Y.Z-suffix` only and publishes the tag name without the `v` as the version, so the version in
+`gradle.properties` does not matter for it. It does not create a GitHub release or change the changelog.
 
-A release candidate and a milestone of that version get the suffix `-RCn` or `-Mn`, where `n` is the next free number
-(`1.3.0-M1`, `1.3.0-M2`, ..., `1.3.0-RC1`). They can be released only from `main`, for the `minor` and `major` bump, and
-a milestone cannot follow a release candidate of the same version. They do not change the changelog, so there is no
-release commit: the tag is set on the current commit of the branch, the GitHub release is marked as a pre-release,
-never as the latest one, and its notes are the entries of the `[Unreleased]` section. The final release then moves
-all of them to its own section.
-
-Branches `release/vX.Y.x` are created by hand, usually from the tag of the release that needs patches. A version line
-that has its branch is released only from it: `main` refuses a release whose major and minor version belong to an
-existing `release/vX.Y.x` branch, so after creating `release/v1.2.x` on `v1.2.0`, `main` can no longer release `1.2.1`,
-only `1.3.0` or `2.0.0`. The workflow is a chain of jobs, each of which needs the previous one:
-
-1.  `resolve` fails early if the branch is not `main` or `release/vX.Y.x`, `bump` is not `patch` on a release branch,
-    the line has no release yet, `main` releases a line that has its release branch, a milestone or a release candidate
-    is not allowed (see above), or the tag already exists. Otherwise it computes the version. It also fails when the
-    tags cannot be listed, instead of computing a version from nothing.
-2.  `verify` builds the library with that version (`./gradlew -Pversion=X.Y.Z build publishToMavenLocal`). Nothing is
-    created before it succeeds, so a broken branch is never tagged.
-3.  `release-commit` patches the changelog, see [Changelog](#changelog), and verifies it, in the commit
-    `Release X.Y.Z`; a milestone and a release candidate skip this.
-4.  `tag` tags the release commit `vX.Y.Z` (the current commit for a milestone and a release candidate) with
-    `tools/tagrelease` and pushes the tag. A tag that already points to that commit is left alone, so the job can be
-    repeated after a push that reached GitHub but was reported as failed; a tag on another commit fails the job.
-5.  `publish` uploads the library built from the tag to the Central Portal, see [Publishing](#publishing). It runs in
-    the GitHub environment `release`, which holds the publishing secrets and can require an approval.
-6.  `github-release` creates the GitHub release `vX.Y.Z` of the tag, with the notes of that version from the changelog
-    (`getChangelog`), so only a published version has one. The release is marked as the latest one only if it is final
-    and has the highest version of all final tags, so releasing `1.0.1` after `1.1.0` leaves `1.1.0` the latest. An
-    existing release is updated instead.
-
-When `resolve`, `verify` or `release-commit` fails before the commit is made, nothing was created, so fix the cause and
-start the workflow again. When a later job fails, fix the cause and use "Re-run failed jobs" of the run: only the
-failed job and the ones after it are repeated, and the commits and the tag already made are left alone. The jobs after
-the failed one do not run until then. Starting the workflow again does not help, as the release commit and the tag
-already exist. If the branch moved after the run started, `release-commit` fails and re-running it fails again, so start
-a new run. The exception is a branch that moved only because an earlier attempt of `release-commit` made its commit and
-failed before saving the result: the repeated job finds the commit `Release X.Y.Z` on top of the checked out one and
-reuses it.
-
-Commits are created through GitHub API by `tools/ghcommit`, not by `git commit`, so that GitHub signs them and they
-show up as verified; commits made by `git` on a runner are never signed. Tags created by `tools/tagrelease` are not
-signed. Each commit is created only if its branch still points to the commit the job started from, so a branch pushed
-to in the meantime is never overwritten and the job fails. Commits and tags pushed with `GITHUB_TOKEN` do not trigger
-other workflows, so `ci.yml` does not run for them.
-
-The token is limited to the jobs and steps that write: Gradle builds, which run the code of the build scripts and
-plugins, never see it, and only `tag` keeps it in the git config, as it pushes. `publish` does not restore the Gradle
-cache. Shell steps run with `-eo pipefail`.
+Pushing a tag is a point of no return for the version: a published version cannot be replaced in Maven Central. If the
+workflow fails before the upload, fix the cause, delete the tag (`git push --delete origin vX.Y.Z`, `git tag -d vX.Y.Z`)
+and tag again.
 
 ## Publishing
 
@@ -163,9 +123,9 @@ The task reads the Central Portal user token from `PUBLISHING_USERNAME` and `PUB
 with `-Psign` from `SIGNING_KEY` and `SIGNING_PASSWORD`. The publishing type is `USER_MANAGED`, so the uploaded
 deployment is published manually in the Central Portal.
 
-The `publish` job of the release workflow runs this task with these four values as the secrets `PUBLISHING_USERNAME`,
-`PUBLISHING_PASSWORD`, `SIGNING_KEY` and `SIGNING_PASSWORD` of the GitHub environment `release`, which has to be
-created in the repository settings. Add required reviewers there to approve each upload.
+The `Release` workflow runs this task with the version taken from the tag, using these four values as the secrets
+`PUBLISHING_USERNAME`, `PUBLISHING_PASSWORD`, `SIGNING_KEY` and `SIGNING_PASSWORD` of the GitHub environment `release`,
+which has to be created in the repository settings. Add required reviewers there to approve each upload.
 
 ## Architecture decisions
 
