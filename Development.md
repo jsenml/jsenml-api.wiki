@@ -47,7 +47,7 @@ JUnit 6 and AssertJ; test methods are named `givenX_whenY_thenZ`. Serialization 
 
 GitHub Actions:
 
-*   `ci.yml` - on pushes and pull requests to `main` and `release/**` branches, weekly and manually: Gradle on Java 17,
+*   `ci.yml` - on pushes and pull requests to `main` and `release/**` branches and manually: Gradle on Java 17,
     21 and 25 (compilation always uses the JDK 25 toolchain, tests run on the Java Gradle runs on). Pull requests always
     run the build, pushes only when code or build files change (`src`, `gradle/**`, `*.gradle.kts`, `gradle.properties`,
     the Gradle wrapper, `ci.yml`); a push that changes `CHANGELOG.md` alone runs `verifyChangelog` instead, which the
