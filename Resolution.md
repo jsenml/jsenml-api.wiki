@@ -77,7 +77,7 @@ Every resolved record must have:
 *   no mandatory extensions (ending with `_`) other than the accepted ones, see [Extensions](./Extensions).
 
 A record made only of base fields (e.g. `{"bn":"urn:dev:ow:10e2073a01080063:","bt":1.320067464e+09}`) has neither a
-value nor a sum (and no Base Value to become one), so `resolve` rejects it with `neither value nor sum`, even though the base fields would apply to the
+value nor a sum (and no Base Value to become one), so `resolve` rejects it with `no value field (v, vs, vb, vd) and no sum (s)`, even though the base fields would apply to the
 records after it. [RFC 8428, Section 4.2][rfc-4-2] requires a value or a sum in every record, and Section 4.6 resolves
 each record on its own without dropping any, so the RFC has no notion of a record that only carries base fields. Some
 devices send such a record first; `resolve` does not accept it, and the base fields have to be moved into the first
